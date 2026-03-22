@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if income else 'Add' }} Income — ExpenseIQ{% endblock %}
+{% block page_title %}{{ 'Edit' if income else 'Add' }} Income{% endblock %}
+
+{% block content %}
+<div style="max-width:560px">
+  <div class="card-panel">
+    <!-- System Date (Automatic Generate Only) -->
+    <div class="field-group mb-4 p-2 border-start border-success border-4 bg-light dark-bg-dark rounded">
+      <label class="fw-bold text-success"><i class="bi bi-cpu me-2"></i></label>
+      <input type="text" class="form-control-plaintext ps-2 fw-semibold"
+        value="{{ income.system_date.strftime('%Y-%m-%d') if income else today }}" readonly>
+      <small class="text-muted">Generated automatically by the system (cannot be changed).</small>
+    </div>
+
+    <form method="POST" id="income-form" class="mt-2" enctype="multipart/form-data">
+      <div class="mb-4">
+        <div class="btn-group w-100" role="group">
+          <input type="radio" class="btn-check" name="entry_mode" id="mode-manual" value="manual" checked>
+          <label class="btn btn-outline-success" for="mode-manual"><i class="bi bi-pencil-square me-2"></i>Manual
+            Entry</label>
+
+          <input type="radio" class="btn-check" name="entry_mode" id="mode-auto" value="auto">
+          <label class="btn btn-outline-success" for="mode-auto"><i class="bi bi-camera me-2"></i>Automatic (Scan)</label>
+        </div>
+      </div>
+
+      <!-- Automatic (OCR) Section -->
+      <div id="section-auto" class="d-none">
+          <div class="mb-4 p-4 border rounded receipt-upload-box bg-light dark-bg-dark text-center">
+          <label class="form-label d-block fw-bold mb-3">Scan Document to Auto-fill</label>
+          <input type="file" id="income-receipt-upload" name="bill" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" class="form-control mx-auto mb-3"
+            style="max-width: 320px;">
+
+          <div class="field-group text-start mx-auto" style="max-width: 320px;">
+            <label class="small fw-bold border-bottom pb-1">Transaction Date (from scan)</label>
+            <input type="date" name="date_auto" id="date-auto" class="form-control form-control-sm"
+              value="{{ income.date.strftime('%Y-%m-%d') if income else today }}"
+              min="2000-01-01" max="{{ today }}">
+          </div>
+
+          <div id="ocr-loading" class="text-primary mt-3 d-none">
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing
+            document...
+          </div>
+          <p class="text-muted small mt-2">Upload an invoice or document to automatically extract data.</p>
+          <div id="ocr-error" class="text-danger mt-1 small d-none"></div>
+        </div>
+      </div>
+
+      <!-- Manual / Shared Fields Section -->
+      <div id="section-fields">
+        <div class="form-row-2 mb-3">
+          <div class="field-group">
+            <label>Amount (₹) <span class="req">*</span></label>
+            <input type="number" name="amount" id="amount" class="form-control" step="0.01" min="0.01"
+              value="{{ income.amount if income else '' }}" required>
+          </div>
+          <div class="field-group">
+            <label>Category</label>
+            <select name="category" id="category" class="form-select">
+              {% for c in categories %}
+              <option value="{{ c }}" {% if income and income.category==c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+            <input type="hidden" id="category-hidden" name="category" value="{{ income.category if income else (categories[0] if categories else '') }}" disabled>
+          </div>
+        </div>
+
+        <!-- Editable Date in Manual Mode -->
+        <div id="manual-date-group" class="field-group mb-3">
+          <label>Date (Transaction Date) <span class="req">*</span></label>
+          <input type="date" name="date" id="date" class="form-control"
+            value="{{ income.date.strftime('%Y-%m-%d') if income else today }}" required
+            min="2000-01-01" max="{{ today }}">
+        </div>
+
+        <div class="field-group mb-4">
+          <label>Source / Note{% if income %} <span class="req">*</span>{% endif %}</label>
+          <textarea name="note" id="source" class="form-control" rows="2" {% if income %}required{% endif %}
+            placeholder="e.g. Salary, Client X...">{{ income.note if income else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success">
+          <i class="bi bi-check-lg me-1"></i>{{ 'Update' if income else 'Save' }} Income
+        </button>
+        <a href="{{ url_for('income.list_income') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

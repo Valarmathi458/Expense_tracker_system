@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Yearly Report — ExpenseIQ{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<div class="report-tabs mb-4">
+  <a href="?type=daily" class="rtab">Daily</a>
+  <a href="?type=weekly" class="rtab">Weekly</a>
+  <a href="?type=monthly" class="rtab">Monthly</a>
+  <a href="?type=yearly&year={{ year }}" class="rtab active">Yearly</a>
+</div>
+
+<div class="report-nav mb-4">
+  <form method="GET" class="row g-2 align-items-center w-100">
+    <input type="hidden" name="type" value="yearly">
+    <div class="col-auto">
+      <a href="?type=yearly&year={{ year-1 }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-left"></i> {{ year-1 }}</a>
+    </div>
+    <div class="col text-center">
+      <div class="d-flex gap-2 justify-content-center align-items-center">
+        <h5 class="mb-0">Year:</h5>
+        <input type="number" name="year" value="{{ year }}" class="form-control form-control-sm" style="width: 100px;" min="2000" max="2100" onchange="this.form.submit()">
+      </div>
+    </div>
+    <div class="col-auto">
+      <a href="?type=yearly&year={{ year+1 }}" class="btn btn-outline-secondary btn-sm">{{ year+1 }} <i class="bi bi-chevron-right"></i></a>
+    </div>
+  </form>
+</div>
+
+<div class="kpi-grid mb-5">
+  <div class="kpi-card kpi-expense"><div class="kpi-icon"><i class="bi bi-arrow-up-circle-fill"></i></div>
+    <div class="kpi-body"><div class="kpi-label">Annual Spent</div><div class="kpi-val kpi-money" title="{{ full_money(total_exp) }}">{{ compact_money(total_exp) }}</div></div></div>
+  <div class="kpi-card kpi-income"><div class="kpi-icon"><i class="bi bi-arrow-down-circle-fill"></i></div>
+    <div class="kpi-body"><div class="kpi-label">Annual Earned</div><div class="kpi-val kpi-money" title="{{ full_money(total_inc) }}">{{ compact_money(total_inc) }}</div></div></div>
+  <div class="kpi-card {% if total_inc - total_exp >= 0 %}kpi-savings{% else %}kpi-danger{% endif %}">
+    <div class="kpi-icon"><i class="bi bi-piggy-bank-fill"></i></div>
+    <div class="kpi-body"><div class="kpi-label">Annual Net</div><div class="kpi-val kpi-money" title="{{ full_money(total_inc - total_exp) }}">{{ compact_money(total_inc - total_exp) }}</div></div></div>
+</div>
+
+<div class="card-panel mb-4">
+  <h6 class="panel-title">Monthly Overview — {{ year }}</h6>
+  <div class="chart-box" style="height:300px"><canvas id="yearChart"></canvas></div>
+</div>
+
+<div class="chart-row">
+  <div class="card-panel">
+    <h6 class="panel-title">Yearly Spending by Category</h6>
+    {% if expense_cat_labels %}<div class="chart-box"><canvas id="catChart"></canvas></div>
+    {% else %}<div class="empty-chart"><i class="bi bi-pie-chart"></i><p>No expense data</p></div>{% endif %}
+  </div>
+  <div class="card-panel">
+    <h6 class="panel-title">Yearly Income by Category</h6>
+    {% if income_cat_labels %}<div class="chart-box"><canvas id="incomeCatChart"></canvas></div>
+    {% else %}<div class="empty-chart"><i class="bi bi-pie-chart"></i><p>No income data</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+initYearlyCharts(
+  {{ months_labels|tojson }}, {{ months_exp|tojson }}, {{ months_inc|tojson }},
+  {{ expense_cat_labels|tojson }}, {{ expense_cat_values|tojson }},
+  {{ income_cat_labels|tojson }}, {{ income_cat_values|tojson }}
+);
+</script>
+{% endblock %}

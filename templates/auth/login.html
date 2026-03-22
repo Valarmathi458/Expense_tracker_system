@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Sign In — ExpenseIQ{% endblock %}
+
+{% block auth_content %}
+<div class="auth-shell">
+  <div class="auth-left">
+    <div class="auth-brand"><i class="bi bi-wallet2"></i> ExpenseIQ</div>
+    <h1 class="auth-headline">Take control of<br><em>every dollar.</em></h1>
+    <p class="auth-sub">Track spending, set budgets, and reach your financial goals.</p>
+    <div class="auth-stats">
+      <div><span>10+</span><small>Categories</small></div>
+      <div><span>3</span><small>Report types</small></div>
+      <div><span>∞</span><small>Transactions</small></div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Welcome back</h2>
+      <p class="auth-card-sub">Sign in to your account</p>
+
+      <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+        <div class="field-group">
+          <label>Email address</label>
+          <div class="field-wrap"><i class="bi bi-envelope"></i>
+            <input type="email" name="email" placeholder="you@example.com" required autocomplete="email">
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label-row">
+            <label>Password</label>
+            <a href="{{ url_for('auth.forgot_password') }}" class="forgot-link">Forgot password?</a>
+          </div>
+          <div class="field-wrap"><i class="bi bi-lock"></i>
+            <input type="password" name="password" id="pwField" placeholder="••••••••" required autocomplete="current-password">
+            <button type="button" class="pw-eye" onclick="togglePw('pwField',this)"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn-auth">Sign In <i class="bi bi-arrow-right"></i></button>
+      </form>
+
+      <p class="auth-switch">Don't have an account? <a href="{{ url_for('auth.register') }}">Create one</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

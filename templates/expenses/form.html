@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if expense else 'Add' }} Expense — ExpenseIQ{% endblock %}
+{% block page_title %}{{ 'Edit' if expense else 'Add' }} Expense{% endblock %}
+
+{% block content %}
+<div style="max-width:560px">
+  <div class="card-panel">
+    <!-- System Date (Automatic Generate Only) -->
+    <div class="field-group mb-4 p-2 border-start border-primary border-4 bg-light dark-bg-dark rounded">
+      <label class="fw-bold text-primary"><i class="bi bi-cpu me-2"></i></label>
+      <input type="text" class="form-control-plaintext ps-2 fw-semibold"
+        value="{{ expense.system_date.strftime('%Y-%m-%d') if expense else today }}" readonly>
+      <small class="text-muted">Generated automatically by the system (cannot be changed).</small>
+    </div>
+
+    <div class="mb-4">
+      <div class="btn-group w-100" role="group">
+        <input type="radio" class="btn-check" name="entry_mode" id="mode-manual" value="manual" checked>
+        <label class="btn btn-outline-primary" for="mode-manual"><i class="bi bi-pencil-square me-2"></i>Manual
+          Entry</label>
+
+        <input type="radio" class="btn-check" name="entry_mode" id="mode-auto" value="auto">
+        <label class="btn btn-outline-primary" for="mode-auto"><i class="bi bi-camera me-2"></i>Automatic (Scan)</label>
+      </div>
+    </div>
+
+    <form method="POST" id="expense-form" class="mt-2" enctype="multipart/form-data">
+      <!-- Automatic (OCR) Section -->
+      <div id="section-auto" class="d-none">
+          <div class="mb-4 p-4 border rounded receipt-upload-box bg-light dark-bg-dark text-center">
+          <label class="form-label d-block fw-bold mb-3">Scan Receipt to Auto-fill</label>
+          <input type="file" id="expense-receipt-upload" name="bill" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" class="form-control mx-auto mb-3"
+            style="max-width: 320px;">
+
+          <div class="field-group text-start mx-auto" style="max-width: 320px;">
+            <label class="small fw-bold">Transaction Date (from scan)</label>
+            <input type="date" name="date_auto" id="date-auto" class="form-control form-control-sm"
+              value="{{ expense.date.strftime('%Y-%m-%d') if expense else today }}"
+              min="2000-01-01" max="{{ today }}">
+          </div>
+
+          <div id="ocr-loading" class="text-primary mt-3 d-none">
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing
+            receipt...
+          </div>
+          <p class="text-muted small mt-2">Upload a photo to automatically extract amount, date, and category.</p>
+          <div id="ocr-error" class="text-danger mt-1 small d-none"></div>
+        </div>
+      </div>
+
+      <!-- Manual / Shared Fields Section -->
+      <div id="section-fields">
+        <div class="field-group mb-3">
+          <label>Title (Vendor/Description) <span class="req">*</span></label>
+          <input type="text" name="title" id="title" class="form-control"
+            value="{{ expense.title if expense else '' }}" required placeholder="e.g. Walmart, Starbucks"
+            pattern=".*[A-Za-z].*" title="Title must contain words. Numbers-only titles are not allowed.">
+        </div>
+        <input type="hidden" name="extracted_text" id="extracted_text" value="{{ expense.extracted_text if (expense and expense.extracted_text) else '' }}">
+        <div class="form-row-2 mb-3">
+          <div class="field-group">
+            <label>Amount (₹) <span class="req">*</span></label>
+            <input type="number" name="amount" id="amount" class="form-control" step="0.01" min="0.01"
+              value="{{ expense.amount if expense else '' }}" required>
+          </div>
+          <div class="field-group">
+            <label>Category <span class="req">*</span></label>
+            <select name="category" id="category" class="form-select">
+              {% for c in categories %}
+              <option value="{{ c }}" {% if expense and expense.category==c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+            <input type="hidden" id="category-hidden" name="category" value="{{ expense.category if expense else (categories[0] if categories else '') }}" disabled>
+          </div>
+        </div>
+
+        <!-- Editable Date in Manual Mode -->
+        <div id="manual-date-group" class="field-group mb-3">
+          <label>Date (Transaction Date) <span class="req">*</span></label>
+          <input type="date" name="date" id="date" class="form-control"
+            value="{{ expense.date.strftime('%Y-%m-%d') if expense else today }}" required
+            min="2000-01-01" max="{{ today }}">
+        </div>
+
+        <div class="field-group mb-3">
+          <label>Note <span class="text-muted">(optional)</span></label>
+          <textarea name="note" id="note" class="form-control" rows="2"
+            placeholder="Any extra details…">{{ expense.note if expense else '' }}</textarea>
+        </div>
+        <div class="toggle-row mb-4">
+          <label>Recurring expense</label>
+          <label class="toggle-switch">
+            <input type="checkbox" name="is_recurring" {% if expense and expense.is_recurring %}checked{% endif %}>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check-lg me-1"></i>{{ 'Update' if expense else 'Save' }} Expense
+        </button>
+        <a href="{{ url_for('expenses.list_expenses') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

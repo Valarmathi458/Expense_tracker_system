@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Settings — ExpenseIQ{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4" style="max-width:640px">
+  <div class="col-12">
+    <div class="card-panel">
+      <h5 class="panel-title"><i class="bi bi-person-circle"></i> Profile Information</h5>
+      <form method="POST" action="{{ url_for('auth.settings') }}">
+        <p class="text-muted mb-3">User identity details are view-only and are loaded from your account record.</p>
+        <div class="field-group mb-3">
+          <label>User ID <small class="text-muted">(Immutable)</small></label>
+          <input type="text" class="form-control" value="{{ format_user_id(current_user.id) }}" readonly disabled>
+        </div>
+        <div class="form-row-2 mb-3">
+          <div class="field-group">
+            <label>Name <small class="text-muted">(View Only)</small></label>
+            <div class="field-wrap"><i class="bi bi-at"></i>
+              <input type="text" class="form-control" value="{{ current_user.username }}" readonly disabled>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Email Address <small class="text-muted">(View Only)</small></label>
+            <div class="field-wrap"><i class="bi bi-envelope"></i>
+              <input type="email" class="form-control" value="{{ current_user.email }}" readonly disabled>
+            </div>
+          </div>
+        </div>
+
+        <hr class="panel-divider">
+        <h5 class="panel-title"><i class="bi bi-sliders"></i> Preferences</h5>
+        <div class="mb-4">
+          <label class="form-label">Currency</label>
+          <div style="max-width: 200px;">
+            <input type="text" class="form-control" value="INR (₹ - Indian Rupee)" readonly disabled>
+          </div>
+        </div>
+
+        <hr class="panel-divider">
+        <h5 class="panel-title"><i class="bi bi-tags"></i> Manage Categories</h5>
+        
+        <div class="row g-4 mb-4">
+          <!-- Expense Categories -->
+          <div class="col-md-6">
+            <h6 class="mb-3 text-muted">Expense Categories</h6>
+            <div class="list-group list-group-flush border rounded mb-3 expense-categories" style="max-height: 200px; overflow-y: auto;">
+              {% for cat in default_expense_categories %}
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <span>{{ cat }}</span>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="btn btn-link text-danger p-0" title="Delete Category" onclick='deleteDefaultCategory({{ cat|tojson }}, "expense", this)'>
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+              {% endfor %}
+               {% for cat in expense_categories %}
+               <div class="list-group-item d-flex justify-content-between align-items-center">
+                 <span>{{ cat.name }}</span>
+                 <button type="button" class="btn btn-link text-danger p-0" title="Delete Category" onclick="deleteCategory({{ cat.id }}, 'expense', this)">
+                   <i class="bi bi-trash"></i>
+                 </button>
+               </div>
+               {% endfor %}
+            </div>
+            <div class="input-group input-group-sm">
+              <input type="text" id="newExpenseCat" class="form-control" placeholder="New expense category">
+              <button class="btn btn-outline-primary" type="button" onclick="addCategory('expense')">Add</button>
+            </div>
+          </div>
+
+          <!-- Income Categories -->
+          <div class="col-md-6">
+            <h6 class="mb-3 text-muted">Income Categories</h6>
+            <div class="list-group list-group-flush border rounded mb-3 income-categories" style="max-height: 200px; overflow-y: auto;">
+              {% for cat in default_income_categories %}
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <span>{{ cat }}</span>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="btn btn-link text-danger p-0" title="Delete Category" onclick='deleteDefaultCategory({{ cat|tojson }}, "income", this)'>
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+              {% endfor %}
+               {% for cat in income_categories %}
+               <div class="list-group-item d-flex justify-content-between align-items-center">
+                 <span>{{ cat.name }}</span>
+                 <button type="button" class="btn btn-link text-danger p-0" title="Delete Category" onclick="deleteCategory({{ cat.id }}, 'income', this)">
+                   <i class="bi bi-trash"></i>
+                 </button>
+               </div>
+               {% endfor %}
+            </div>
+            <div class="input-group input-group-sm">
+              <input type="text" id="newIncomeCat" class="form-control" placeholder="New income category">
+              <button class="btn btn-outline-primary" type="button" onclick="addCategory('income')">Add</button>
+            </div>
+          </div>
+        </div>
+
+        <hr class="panel-divider">
+        
+        <!-- Password options -->
+        <div class="mb-3 d-flex gap-2 align-items-center flex-wrap">
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleSection('password-section')">
+            <i class="bi bi-key me-1"></i> Change Password
+          </button>
+        </div>
+
+        <div id="password-section" class="d-none">
+          <div class="p-3 border rounded bg-light dark-bg-dark mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="mb-0">Change Password (Using Current Password)</h6>
+              <button
+                type="submit"
+                formmethod="post"
+                formaction="{{ url_for('auth.request_settings_reset') }}"
+                class="btn btn-link small p-0"
+              >
+                Forgot Password?
+              </button>
+            </div>
+            
+            <div class="field-group mb-3">
+              <label>Current Password</label>
+              <div class="field-wrap"><i class="bi bi-shield-lock"></i>
+                <input type="password" name="old_password" id="opw" placeholder="Verify your identity">
+                <button type="button" class="pw-eye" onclick="togglePw('opw',this)"><i class="bi bi-eye"></i></button>
+              </div>
+            </div>
+            
+            <div class="form-row-2">
+              <div class="field-group">
+                <label>New Password</label>
+                <div class="field-wrap"><i class="bi bi-lock"></i>
+                  <input type="password" name="new_password" id="npw" placeholder="Min 6 characters">
+                  <button type="button" class="pw-eye" onclick="togglePw('npw',this)"><i class="bi bi-eye"></i></button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label>Confirm New Password</label>
+                <div class="field-wrap"><i class="bi bi-lock-fill"></i>
+                  <input type="password" name="confirm_password" id="cpw" placeholder="Repeat new password">
+                  <button type="button" class="pw-eye" onclick="togglePw('cpw',this)"><i class="bi bi-eye"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4">Save All Changes</button>
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleSection(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('d-none');
+}
+</script>
+{% endblock %}

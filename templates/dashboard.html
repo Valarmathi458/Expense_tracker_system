@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ExpenseIQ{% endblock %}
+{% block page_title %}{{ month_name }} {{ year }}{% endblock %}
+
+{% block content %}
+<!-- ── Summary Cards ──────────────────────────────────────────────────────── -->
+<div class="kpi-grid mb-5">
+  <div class="kpi-card kpi-expense">
+    <div class="kpi-icon"><i class="bi bi-arrow-up-circle-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-label">Month Expenses</div>
+      <div class="kpi-val kpi-money" title="{{ full_money(exp_total) }}">{{ compact_money(exp_total) }}</div>
+    </div>
+  </div>
+  <div class="kpi-card kpi-income">
+    <div class="kpi-icon"><i class="bi bi-arrow-down-circle-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-label">Month Income</div>
+      <div class="kpi-val kpi-money" title="{{ full_money(inc_total) }}">{{ compact_money(inc_total) }}</div>
+    </div>
+  </div>
+  <div class="kpi-card {% if net >= 0 %}kpi-savings{% else %}kpi-danger{% endif %}">
+    <div class="kpi-icon"><i class="bi bi-{% if net >= 0 %}piggy-bank-fill{% else %}exclamation-triangle-fill{% endif %}"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-label">Net Balance</div>
+      <div class="kpi-val kpi-money" title="{{ full_money(net) }}">{{ compact_money(net) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts ────────────────────────────────────────────────────────────── -->
+<div class="chart-row mb-5">
+  <div class="card-panel">
+    <h6 class="panel-title">Spending by Category</h6>
+    {% if expense_cat_labels %}
+    <div class="chart-box"><canvas id="catChart"></canvas></div>
+    {% else %}
+    <div class="empty-chart"><i class="bi bi-pie-chart"></i><p>No expense category data yet</p></div>
+    {% endif %}
+  </div>
+  <div class="card-panel">
+    <h6 class="panel-title">Income by Category</h6>
+    {% if income_cat_labels %}
+    <div class="chart-box"><canvas id="incomeCatChart"></canvas></div>
+    {% else %}
+    <div class="empty-chart"><i class="bi bi-pie-chart"></i><p>No income category data yet</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Recent Transactions ─────────────────────────────────────────────── -->
+<div class="txn-row">
+  <div class="card-panel">
+    <div class="panel-header">
+      <h6 class="panel-title">Recent Expenses</h6>
+      <a href="{{ url_for('expenses.list_expenses') }}" class="panel-link">View all</a>
+    </div>
+    {% if recent_expenses %}
+    <div class="txn-list">
+      {% for e in recent_expenses %}
+      <div class="txn-item">
+        <div class="txn-emoji">{{ cat_icon(e.category) }}</div>
+        <div class="txn-info">
+          <div class="txn-name">
+            {{ e.title }}
+            {% if e.bill_image %}
+            <a href="{{ url_for('static', filename=e.bill_image) }}" target="_blank" class="text-info ms-1" title="View Receipt"><i class="bi bi-file-earmark-image"></i></a>
+            {% endif %}
+          </div>
+          <div class="txn-meta">{{ e.category }} · {{ e.date.strftime('%b %d') }}</div>
+        </div>
+        <div class="txn-amt txn-out">−₹{{ "{:,.2f}".format(e.amount) }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-msg">No expenses yet — <a href="{{ url_for('expenses.add_expense') }}">add one</a></p>
+    {% endif %}
+  </div>
+
+  <div class="card-panel">
+    <div class="panel-header">
+      <h6 class="panel-title">Recent Income</h6>
+      <a href="{{ url_for('income.list_income') }}" class="panel-link">View all</a>
+    </div>
+    {% if recent_income %}
+    <div class="txn-list">
+      {% for i in recent_income %}
+      <div class="txn-item">
+        <div class="txn-emoji">{{ cat_icon(i.category) }}</div>
+        <div class="txn-info">
+          <div class="txn-name">{{ i.title }}</div>
+          <div class="txn-meta">{{ i.category }} · {{ i.date.strftime('%b %d') }}</div>
+        </div>
+        <div class="txn-amt txn-in">+₹{{ "{:,.2f}".format(i.amount) }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-msg">No income yet — <a href="{{ url_for('income.add_income') }}">add one</a></p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const EXPENSE_LABELS = {{ expense_cat_labels|tojson }};
+const EXPENSE_VALUES = {{ expense_cat_values|tojson }};
+const INCOME_LABELS = {{ income_cat_labels|tojson }};
+const INCOME_VALUES = {{ income_cat_values|tojson }};
+initDashboardCharts(EXPENSE_LABELS, EXPENSE_VALUES, INCOME_LABELS, INCOME_VALUES);
+</script>
+{% endblock %}

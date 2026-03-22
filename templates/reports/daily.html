@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Daily Report — ExpenseIQ{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<div class="report-tabs mb-4">
+  <a href="?type=daily&date={{ selected_date.strftime('%Y-%m-%d') }}" class="rtab active">Daily</a>
+  <a href="?type=weekly" class="rtab">Weekly</a>
+  <a href="?type=monthly" class="rtab">Monthly</a>
+  <a href="?type=yearly" class="rtab">Yearly</a>
+</div>
+
+<div class="card-panel mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <input type="hidden" name="type" value="daily">
+    <div class="col-md-9">
+      <label class="form-label small mb-1">Date</label>
+      <input type="date" name="date" value="{{ selected_date.strftime('%Y-%m-%d') }}" class="form-control form-control-sm" min="2000-01-01" max="2100-12-31">
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-primary btn-sm w-100">Show Day</button>
+    </div>
+  </form>
+</div>
+
+<h5 class="mb-4">{{ selected_date.strftime('%B %d, %Y') }}</h5>
+
+<div class="kpi-grid mb-5">
+  <div class="kpi-card kpi-expense"><div class="kpi-icon"><i class="bi bi-arrow-up-circle-fill"></i></div>
+    <div class="kpi-body"><div class="kpi-label">Day Expenses</div><div class="kpi-val kpi-money" title="{{ full_money(total_exp) }}">{{ compact_money(total_exp) }}</div></div></div>
+  <div class="kpi-card kpi-income"><div class="kpi-icon"><i class="bi bi-arrow-down-circle-fill"></i></div>
+    <div class="kpi-body"><div class="kpi-label">Day Income</div><div class="kpi-val kpi-money" title="{{ full_money(total_inc) }}">{{ compact_money(total_inc) }}</div></div></div>
+  <div class="kpi-card {% if total_inc - total_exp >= 0 %}kpi-savings{% else %}kpi-danger{% endif %}">
+    <div class="kpi-icon"><i class="bi bi-piggy-bank-fill"></i></div>
+    <div class="kpi-body"><div class="kpi-label">Net</div><div class="kpi-val kpi-money" title="{{ full_money(total_inc - total_exp) }}">{{ compact_money(total_inc - total_exp) }}</div></div></div>
+</div>
+
+<div class="chart-row">
+  <div class="card-panel">
+    <h6 class="panel-title">Daily Spending by Category</h6>
+    {% if expense_cat_labels %}<div class="chart-box"><canvas id="catChart"></canvas></div>
+    {% else %}<div class="empty-chart"><i class="bi bi-pie-chart"></i><p>No expense data for this day</p></div>{% endif %}
+  </div>
+  <div class="card-panel">
+    <h6 class="panel-title">Daily Income by Category</h6>
+    {% if income_cat_labels %}<div class="chart-box"><canvas id="incomeCatChart"></canvas></div>
+    {% else %}<div class="empty-chart"><i class="bi bi-pie-chart"></i><p>No income data for this day</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+initReportCharts(
+  {{ expense_cat_labels|tojson }}, {{ expense_cat_values|tojson }},
+  {{ income_cat_labels|tojson }}, {{ income_cat_values|tojson }}
+);
+</script>
+{% endblock %}

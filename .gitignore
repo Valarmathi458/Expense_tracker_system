@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# Database
+instance/
+*.db
+# Flutter SDK (DO NOT PUSH)
+flutter_app/flutter/
+flutter_app/flutter/bin/cache/
+
+# Tesseract (DO NOT PUSH)
+tesseract/
+tesseract-ocr-w64-setup-*.exe
+# OS
+.DS_Store
+Thumbs.db
+
+# Distribution
+dist/
+build/
+*.egg-info/

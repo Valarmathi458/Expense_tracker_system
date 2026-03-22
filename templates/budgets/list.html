@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Budgets - ExpenseIQ{% endblock %}
+{% block page_title %}Budgets{% endblock %}
+
+{% block content %}
+<div class="budget-layout">
+  <!-- Set Budget Form -->
+  <div class="card-panel">
+    <h6 class="panel-title"><i class="bi bi-plus-circle-fill me-1"></i>Set Budget</h6>
+    <form method="POST" action="{{ url_for('budgets.set_budget') }}">
+      <input type="hidden" name="month" value="{{ now.month }}">
+      <input type="hidden" name="year"  value="{{ now.year }}">
+      <div class="field-group mb-3">
+        <label>Category</label>
+        <select name="category" class="form-select">
+          {% for c in categories %}<option value="{{ c }}" {% if duplicate_conflict and duplicate_conflict.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field-group mb-4">
+        <label>Monthly Limit (&#8377;)</label>
+        <input type="number" name="limit" class="form-control" step="0.01" min="1" placeholder="500.00" value="{% if duplicate_conflict %}{{ duplicate_conflict.new_limit }}{% endif %}" required>
+      </div>
+      {% if duplicate_conflict %}
+      <div class="alert alert-warning py-2 px-3 mb-3" role="alert">
+        <strong>A budget already exists for this category.</strong><br>
+        Current: &#8377;{{ "{:,.2f}".format(duplicate_conflict.existing_limit) }} | New: &#8377;{{ "{:,.2f}".format(duplicate_conflict.new_limit) }}
+      </div>
+      <div class="d-flex gap-2 mb-3">
+        <button type="submit" name="duplicate_action" value="update" class="btn btn-primary btn-sm flex-fill">Update Budget</button>
+        <button type="submit" name="duplicate_action" value="increase" class="btn btn-outline-primary btn-sm flex-fill">Increase Budget</button>
+        <a href="{{ url_for('budgets.list_budgets', year=year, month=month) }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary w-100">Set Budget</button>
+    </form>
+  </div>
+
+  <!-- Budget Tracker -->
+  <div class="card-panel">
+    <div class="panel-header align-items-center gap-3">
+      <h6 class="panel-title mb-0"><i class="bi bi-speedometer2 me-1"></i>
+        {{ now.strftime('%B %Y') }} Tracker
+      </h6>
+      <form method="GET" class="d-flex flex-wrap gap-2 ms-auto" style="max-width: 650px;">
+        <input type="hidden" name="year" value="{{ year }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <div class="fg-search" style="flex: 1 1 200px; position: relative;">
+          <i class="bi bi-search" style="left:10px;top:50%;transform:translateY(-50%);position:absolute;color:var(--muted)"></i>
+          <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm ps-5" placeholder="Search category...">
+        </div>
+        <select name="category" class="form-select form-select-sm" style="width: 120px;">
+          <option value="">All Cat</option>
+          {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+        <div class="d-flex gap-1 align-items-center">
+          <input type="number" name="min_limit" value="{{ filters.min_limit }}" class="form-control form-control-sm" style="width: 70px;" placeholder="Min">
+          <span class="small">-</span>
+          <input type="number" name="max_limit" value="{{ filters.max_limit }}" class="form-control form-control-sm" style="width: 70px;" placeholder="Max">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Go</button>
+      </form>
+    </div>
+    {% if budget_data %}
+      {% for bd in budget_data %}
+      <div class="budget-item">
+        <div class="budget-item-head">
+          <span class="budget-cat">{{ cat_icon(bd.budget.category) }} {{ bd.budget.category }}</span>
+          <span class="budget-nums">
+            <span class="{% if bd.over %}budget-spent-over{% endif %}">&#8377;{{ "{:,.0f}".format(bd.spent) }}</span>
+            {% if bd.over %}<span class="over-badge">Over!</span>{% endif %}
+          </span>
+        </div>
+        <div class="budget-bar-wrap">
+          <div class="budget-bar {% if bd.over %}bar-danger{% elif bd.pct_used >= 80 %}bar-warn{% else %}bar-ok{% endif %}"
+               style="width:{{ bd.pct_fill }}%"></div>
+        </div>
+        <div class="budget-item-foot">
+          <small>{{ bd.pct_used }}% used</small>
+          <small>
+            {% if bd.over %}<span class="budget-over-amt">&#8377;{{ "{:,.2f}".format(bd.spent - bd.budget.monthly_limit) }} over</span>
+            {% else %}&#8377;{{ "{:,.2f}".format(bd.remaining) }} left{% endif %}
+          </small>
+        </div>
+        <small class="text-muted d-block budget-timestamp">Created: {{ format_last_updated(bd.budget.created_at) }}</small>
+        <small class="text-muted d-block budget-timestamp">Last updated: {{ format_last_updated(bd.budget.updated_at) }}</small>
+        <form method="POST" action="{{ url_for('budgets.delete_budget', bid=bd.budget.id) }}" class="d-inline">
+          <button class="budget-remove {% if bd.over %}budget-remove--over{% endif %}" onclick="return confirm('Remove this budget?')">Remove</button>
+        </form>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="empty-state py-4">
+      <div class="empty-icon">&#128175;</div>
+      <h5>No budgets set</h5>
+      <p>Set limits for each category to stay on track.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card-panel mt-4">
+  <div class="panel-header">
+    <h6 class="panel-title">Deleted Items</h6>
+    <span class="text-muted small">{{ deleted_budgets|length }} item(s)</span>
+  </div>
+  {% if deleted_budgets %}
+    {% for bd in deleted_budgets %}
+    <div class="budget-item">
+      <div class="budget-item-head">
+        <span class="budget-cat">{{ cat_icon(bd.category) }} {{ bd.category }}</span>
+        <span class="budget-nums">&#8377;{{ "{:,.2f}".format(bd.monthly_limit) }} - {{ "%02d"|format(bd.month) }}/{{ bd.year }}</span>
+      </div>
+      <div class="budget-item-foot">
+        <small>Deleted {{ bd.deleted_at.strftime('%b %d, %Y %H:%M') if bd.deleted_at else '-' }}</small>
+        <form method="POST" action="{{ url_for('budgets.restore_budget', bid=bd.id) }}" class="d-inline">
+          <button class="btn btn-sm btn-outline-success">Restore</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <p class="text-muted small mb-0">No deleted budget history.</p>
+  {% endif %}
+</div>
+{% endblock %}

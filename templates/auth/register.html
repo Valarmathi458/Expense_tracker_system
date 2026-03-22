@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Create Account — ExpenseIQ{% endblock %}
+
+{% block auth_content %}
+<div class="auth-shell">
+  <div class="auth-left">
+    <div class="auth-brand"><i class="bi bi-wallet2"></i> ExpenseIQ</div>
+    <h1 class="auth-headline">Start your<br><em>financial journey.</em></h1>
+    <p class="auth-sub">Join thousands managing their money smarter every day.</p>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Create account</h2>
+      <p class="auth-card-sub">Free forever, no credit card needed</p>
+
+      <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+        <div class="field-group">
+          <label>Username</label>
+          <div class="field-wrap"><i class="bi bi-person"></i>
+            <input type="text" name="username" placeholder="johndoe" required>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Email address</label>
+          <div class="field-wrap"><i class="bi bi-envelope"></i>
+            <input type="email" name="email" placeholder="you@example.com" required>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Gmail App Password</label>
+          <div class="field-wrap"><i class="bi bi-key"></i>
+            <input type="password" name="app_password" id="appPw" placeholder="16-character app password" required autocomplete="off">
+            <button type="button" class="pw-eye" onclick="togglePw('appPw',this)"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Password <small>(min 6 chars)</small></label>
+          <div class="field-wrap"><i class="bi bi-lock"></i>
+            <input type="password" name="password" id="pw1" placeholder="••••••••" required>
+            <button type="button" class="pw-eye" onclick="togglePw('pw1',this)"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Confirm password</label>
+          <div class="field-wrap"><i class="bi bi-lock-fill"></i>
+            <input type="password" name="confirm_password" id="pw2" placeholder="••••••••" required>
+            <button type="button" class="pw-eye" onclick="togglePw('pw2',this)"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn-auth">Create Account <i class="bi bi-arrow-right"></i></button>
+      </form>
+
+      <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
